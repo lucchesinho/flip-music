@@ -1,5 +1,6 @@
 import { criarTocador } from './audio/tocador.js';
 import { criarCena } from './cena/cena.js';
+import { LEVE } from './config/aparelho.js';
 import { criarControles } from './ui/controles.js';
 import { criarMusicas } from './ui/musicas.js';
 import { criarTocadorRemoto, ligarRemoto } from './ui/remoto.js';
@@ -29,6 +30,8 @@ try {
 
   let antes = performance.now();
   const quadro = (agora) => {
+    // no celular, 30 quadros por segundo bastam e deixam sobrar processador para o resto
+    if (LEVE && agora - antes < 30) return requestAnimationFrame(quadro);
     cena.quadro(agora / 1000, Math.min(0.05, (agora - antes) / 1000));
     controles.quadro(agora / 1000);
     antes = agora;

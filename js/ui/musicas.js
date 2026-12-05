@@ -31,7 +31,14 @@ export function criarMusicas({ tocador, avisar }) {
       tocador.separando = true;
       tocador.tocar();
       avisar('Tocando. Separando voz, bateria, baixo e melodia…', 120000);
-      await tocador.porPartes(await api(`separar?url=${encodeURIComponent(url)}`, { method: 'POST' }), vale);
+      // separar demora (no celular, bem mais): mostra quanto já foi
+      const vigia = setInterval(async () => {
+        const { p } = await api('progresso').catch(() => ({}));
+        if (vale() && typeof p === 'number') avisar(`Tocando. Separando voz, bateria, baixo e melodia… ${Math.round(p * 100)}%`, 120000);
+      }, 2000);
+      try {
+        await tocador.porPartes(await api(`separar?url=${encodeURIComponent(url)}`, { method: 'POST' }), vale);
+      } finally { clearInterval(vigia); }
       if (vale()) avisar('Pronto: deslize o dedo nas trilhas de luz.');
     } catch (e) {
       if (!vale()) return;

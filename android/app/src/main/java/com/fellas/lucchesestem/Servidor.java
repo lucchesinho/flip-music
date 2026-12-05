@@ -153,6 +153,9 @@ public class Servidor {
                 json(out, 200, new JSONArray(l));
                 return;
             }
+            case "/api/progresso":
+                json(out, 200, new JSONObject().put("p", Separador.progresso < 0 ? JSONObject.NULL : Separador.progresso));
+                return;
             case "/api/buscar":
                 json(out, 200, Busca.buscar(p.getOrDefault("q", ""), MINUTOS_MAX));
                 return;

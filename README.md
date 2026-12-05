@@ -9,7 +9,7 @@ Na página de [Releases](../../releases/latest):
 
 - **Windows 10 e 11:** `Lucchese-Stem-Windows.zip`
 - **Linux 64 bits:** `Lucchese-Stem-Linux.tar.gz`
-- **Android 8 ou mais novo:** `Lucchese-Stem-Android.apk`
+- **Android 8 ou mais novo (64 bits):** `Lucchese-Stem-Android.apk`
 
 ## Instalar no Windows
 

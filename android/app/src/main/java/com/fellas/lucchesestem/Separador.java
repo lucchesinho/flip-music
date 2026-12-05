@@ -41,6 +41,8 @@ public class Separador {
         for (int i = 0; i < F; i++) { COS[i] = Math.cos(2 * Math.PI * i / NFFT); SEN[i] = Math.sin(2 * Math.PI * i / NFFT); }
     }
 
+    /** Quanto da separação em andamento já foi, de 0 a 1; -1 sem nada separando. */
+    static volatile double progresso = -1;
     private static OrtEnvironment env;
     private static OrtSession sessao;
 
@@ -57,7 +59,7 @@ public class Separador {
         env = OrtEnvironment.getEnvironment();
         OrtSession.SessionOptions op = new OrtSession.SessionOptions();
         op.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
-        op.setIntraOpNumThreads(Math.max(1, Runtime.getRuntime().availableProcessors()));
+        op.setIntraOpNumThreads(Math.max(1, Runtime.getRuntime().availableProcessors() - 2)); // dois núcleos livres: a tela não trava enquanto separa
         sessao = env.createSession(modelo.getAbsolutePath(), op);
     }
 
@@ -169,6 +171,7 @@ public class Separador {
                     Arrays.fill(pedaco[c], 0);
                     for (int k = Math.max(0, inicio); k < Math.min(L, inicio + N); k++) pedaco[c][k - inicio] = (float) ((mix[c][k] - media) / desvio);
                 }
+                progresso = (double) ini / L;
                 float[][][] r = passar(pedaco, fontes);
                 for (int i = 0; i < 3; i++) for (int c = 0; c < 2; c++) for (int k = 0; k < tam; k++) acc[i][c][k] += r[i][c][corte + k] * peso[k];
                 for (int k = 0; k < tam; k++) somaPeso[k] += peso[k];
@@ -197,6 +200,7 @@ public class Separador {
             }
             for (Gravador g : grav.values()) g.fechar();
         } finally {
+            progresso = -1;
             for (Gravador g : grav.values()) g.descartar();
         }
     }

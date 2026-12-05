@@ -1,6 +1,6 @@
 // O disco de silicone: uma superfície só, com as trilhas afundadas na malha e as luzes brilhando por dentro.
 import * as THREE from '../../lib/three.module.js';
-import { CENTRO, COR, CORPO, DIRECOES, TRILHA } from '../config/aparelho.js';
+import { CENTRO, COR, CORPO, DIRECOES, LEVE, TRILHA } from '../config/aparelho.js';
 
 const LUZES = DIRECOES.flatMap(([dx, dz]) => Array.from({ length: TRILHA.luzes }, (_, k) => {
   const r = TRILHA.inicio + (TRILHA.fim - TRILHA.inicio) * k / (TRILHA.luzes - 1);
@@ -44,7 +44,9 @@ export function criarAparelho() {
     uCor: { value: DIRECOES.map(() => new THREE.Color()) }, uCentro: { value: 0 },
   };
   const silicone = { color: COR.corpo, roughness: 0.62, sheen: 0.6, sheenRoughness: 0.5, sheenColor: '#ffe6c4' };
-  const material = new THREE.MeshPhysicalMaterial(silicone);
+  // no celular, sem o brilho aveludado: o material simples custa bem menos por pixel
+  const Material = LEVE ? THREE.MeshStandardMaterial : THREE.MeshPhysicalMaterial, base = LEVE ? { color: silicone.color, roughness: silicone.roughness } : silicone;
+  const material = new Material(base);
   material.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLocal;')
@@ -68,8 +70,8 @@ export function criarAparelho() {
       totalEmissiveRadiance += uCentro * vec3(1., .86, .66) * exp(-anel * anel * 260.);`);
   };
   const grupo = new THREE.Group();
-  grupo.add(new THREE.Mesh(superficie(CORPO.cima, 190, 384, true), material));
-  grupo.add(new THREE.Mesh(superficie(-CORPO.baixo, 40, 128, false), new THREE.MeshPhysicalMaterial(silicone)));
+  grupo.add(new THREE.Mesh(LEVE ? superficie(CORPO.cima, 110, 224, true) : superficie(CORPO.cima, 190, 384, true), material));
+  grupo.add(new THREE.Mesh(superficie(-CORPO.baixo, 24, 96, false), new Material(base)));
   return {
     grupo,
     pintar(i, cor) { u.uCor.value[i].set(cor); },

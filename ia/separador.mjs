@@ -26,6 +26,9 @@ function ligar() {
 /** Já deixa a IA carregada, para a primeira música não esperar por isso. */
 export function aquecer() { if (existsSync(PYTHON)) processo ??= ligar(); else import('./cpu.mjs').then((c) => c.aquecer()).catch(console.error); }
 
+/** De 0 a 1 enquanto separa na CPU; null no Python (ele não conta) ou parado. */
+export async function progresso() { return existsSync(PYTHON) ? null : (await import('./cpu.mjs')).progresso; }
+
 export function separar(arquivo, saidas) {
   const vez = fila.then(async () => {
     if (!existsSync(PYTHON)) {

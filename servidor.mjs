@@ -6,7 +6,7 @@ import { createReadStream, createWriteStream, existsSync, readFileSync } from 'n
 import { mkdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { aquecer, separar } from './ia/separador.mjs';
+import { aquecer, progresso, separar } from './ia/separador.mjs';
 
 const PORTA = Number(process.env.PORT ?? 8160);
 const RAIZ = fileURLToPath(new URL('.', import.meta.url));
@@ -176,6 +176,7 @@ export const servidor = createServer(async (req, res) => {
       if (controle && u.pathname.startsWith('/api/controle')) return controle(req, res, u);
       if (u.pathname === '/api/sair' && req.method === 'POST') { json(200, {}); return setTimeout(() => process.exit(0), 100); }
       if (u.pathname === '/api/discos') return json(200, listar());
+      if (u.pathname === '/api/progresso') return json(200, { p: await progresso() });
       if (u.pathname === '/api/buscar') return json(200, await buscar(u.searchParams.get('q') ?? ''));
       if (u.pathname === '/api/enviar' && req.method === 'POST') return json(200, await receber(req, u.searchParams.get('nome') ?? ''));
       if (u.pathname === '/api/carregar' && req.method === 'POST') return json(200, await carregar(u.searchParams.get('url') ?? ''));

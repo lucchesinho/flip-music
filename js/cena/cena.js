@@ -1,5 +1,5 @@
 import * as THREE from '../../lib/three.module.js';
-import { CAMERA, COR, CORPO, DIRECOES, FLUTUAR, NOMES_A } from '../config/aparelho.js';
+import { CAMERA, COR, CORPO, DIRECOES, FLUTUAR, LEVE, NOMES_A } from '../config/aparelho.js';
 import { criarAparelho } from './aparelho.js';
 
 function sombraMacia() {
@@ -17,7 +17,7 @@ function sombraMacia() {
 
 /** rodape: elemento que cobre a parte de baixo; o aparelho fica no meio do que sobra. */
 export function criarCena(canvas, rodape) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !LEVE, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.NeutralToneMapping;
   const cena = new THREE.Scene(), aparelho = criarAparelho(), sombra = sombraMacia(), { grupo } = aparelho;
   cena.background = new THREE.Color(COR.fundo);
@@ -30,7 +30,7 @@ export function criarCena(canvas, rodape) {
   function ajustar() {
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, LEVE ? 1 : 1.75)); // na tela do celular, 1 já fica nítido e custa 3x menos
     renderer.setSize(w, h, false);
     const livre = Math.max(h * 0.4, h - rodape.offsetHeight - 20);
     camera.aspect = w / h;

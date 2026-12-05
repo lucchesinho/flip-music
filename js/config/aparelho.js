@@ -7,6 +7,9 @@ export const NOMES_A = 3.75; // distância dos nomes até o centro
 export const CAMERA = { fov: 30, posicao: [0, 10.4, 9.6], alvo: [0, 0, 0.55], aspecto: 1.25 };
 export const FLUTUAR = { altura: 0.13, periodo: 5.5, inclinar: 0.14, base: 0.12 };
 
+// celular (dedo em vez de mouse) ou PC com até 4 núcleos: menos detalhe no 3D para rodar liso nos aparelhos fracos
+export const LEVE = typeof matchMedia === 'function' && (matchMedia('(pointer: coarse)').matches || navigator.hardwareConcurrency <= 4);
+
 export const DIRECOES = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // cima, direita, baixo, esquerda
 export const PARTES = [
   { id: 'voz', nome: 'Voz', cor: '#ff4a3d' }, { id: 'bateria', nome: 'Bateria', cor: '#ffb52e' },

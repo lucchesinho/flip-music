@@ -3,6 +3,7 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { rename } from 'node:fs/promises';
+import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const SR = 44100, N = 343980, NFFT = 4096, HOP = 1024, F = NFFT / 2, T = Math.ceil(N / HOP);
@@ -72,19 +73,24 @@ export function somDe(freq, base, saida) {
 }
 
 let sessao = null;
+/** Quanto da separação em andamento já foi, de 0 a 1; null sem nada separando. */
+export let progresso = null;
 async function abrirModelo() {
   const { default: ort } = await import('onnxruntime-node');
-  return { ort, s: await ort.InferenceSession.create(fileURLToPath(new URL('modelo.onnx', import.meta.url)), { graphOptimizationLevel: 'all' }) };
+  return { ort, s: await ort.InferenceSession.create(fileURLToPath(new URL('modelo.onnx', import.meta.url)), {
+    graphOptimizationLevel: 'all',
+    intraOpNumThreads: Math.max(1, availableParallelism() - 2), // dois núcleos livres: o PC não trava enquanto separa
+  }) };
 }
 
-/** Passa o modelo num pedaço de N amostras por lado. Devolve [fonte][lado] já somando os dois ramos. */
-async function passar(lados) {
+/** Passa o modelo num pedaço de N amostras por lado. Devolve [fonte][lado] das fontes pedidas, já somando os dois ramos. */
+async function passar(lados, fontes) {
   const { ort, s } = await (sessao ??= abrirModelo());
   const mix = new Float32Array(2 * N);
   mix.set(lados[0]); mix.set(lados[1], N);
   const r = await s.run({ mix: new ort.Tensor('float32', mix, [1, 2, N]), espectro: new ort.Tensor('float32', espectro(lados), [1, 4, F, T]) });
   const tempo = r.tempo.data, freq = r.freq.data;
-  return [0, 1, 2, 3].map((fonte) => [0, 1].map((c) => {
+  return fontes.map((fonte) => [0, 1].map((c) => {
     const som = tempo.slice((fonte * 2 + c) * N, (fonte * 2 + c + 1) * N);
     somDe(freq, (fonte * 4 + 2 * c) * F * T, som);
     return som;
@@ -103,9 +109,10 @@ export async function separarSom(lados, fontes = [0, 1, 2, 3]) {
       p.set(x.subarray(de, ate), de - inicio);
       return p;
     });
-    const r = await passar(pedaco), corte = Math.floor((N - tam) / 2);
-    fontes.forEach((f, i) => [0, 1].forEach((c) => {
-      const o = saida[i][c], v = r[f][c];
+    progresso = ini / L;
+    const r = await passar(pedaco, fontes), corte = Math.floor((N - tam) / 2);
+    fontes.forEach((_, i) => [0, 1].forEach((c) => {
+      const o = saida[i][c], v = r[i][c];
       for (let k = 0; k < tam; k++) o[ini + k] += v[corte + k] * peso[k];
     }));
     for (let k = 0; k < tam; k++) soma[ini + k] += peso[k];
@@ -164,7 +171,8 @@ export async function separar(arquivo, saidas) {
   for (const x of mix) for (const v of x) { soma += v; soma2 += v * v; }
   const media = soma / (2 * L), desvio = Math.sqrt(Math.max(0, soma2 / (2 * L) - media * media) * (2 * L) / (2 * L - 1)) + 1e-8;
   const entrada = mix.map((x) => x.map((v) => (v - media) / desvio));
-  const [bateria, baixo, voz] = await separarSom(entrada, [0, 1, 3]);
+  let bateria, baixo, voz;
+  try { [bateria, baixo, voz] = await separarSom(entrada, [0, 1, 3]); } finally { progresso = null; }
   for (const par of [bateria, baixo, voz]) for (const x of par) for (let k = 0; k < L; k++) x[k] *= desvio;
   // a melodia é o que sobra, então as quatro juntas devolvem a música original
   const melodia = mix.map((x, c) => x.map((v, k) => v - voz[c][k] - bateria[c][k] - baixo[c][k]));
