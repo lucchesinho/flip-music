@@ -1,7 +1,8 @@
 node_modules/
 musicas/
 ia/modelo.onnx
+ia/celular.onnx
 .claude/
 *.tmp
 pacotes/
-Lucchese Stem - controle pelo celular.bat
+Flip Music - controle pelo celular.bat

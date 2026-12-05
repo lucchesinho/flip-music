@@ -204,7 +204,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     setTimeout(() => servidor.listen(PORTA, '127.0.0.1'), 600);
   });
   servidor.on('listening', async () => {
-    console.log(`Lucchese Stem em ${endereco}`);
+    console.log(`Flip Music em ${endereco}`);
     // só depois de a versão antiga sair: ela ainda segura a porta do controle
     if (process.argv.includes('--controle')) controle = (await import('./controle.mjs')).ligarControle();
     abrir();

@@ -4,7 +4,7 @@ const ehLink = (t) => /^https?:\/\/\S+$/i.test(t);
 const tempo = (s) => (s ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '');
 
 async function api(caminho, opcoes) {
-  const r = await fetch(`/api/${caminho}`, opcoes).catch(() => { throw new Error('O Lucchese Stem foi desligado. Abra de novo pelo atalho.'); });
+  const r = await fetch(`/api/${caminho}`, opcoes).catch(() => { throw new Error('O Flip Music foi desligado. Abra de novo pelo atalho.'); });
   const dado = await r.json();
   if (!r.ok) throw new Error(dado.erro);
   return dado;

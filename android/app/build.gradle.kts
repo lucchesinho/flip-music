@@ -12,8 +12,8 @@ android {
         applicationId = "com.fellas.lucchesestem"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 6
+        versionName = "1.5"
         ndk { abiFilters += listOf("arm64-v8a") } // celulares de 64 bits: os de 32 seriam lentos demais para separar
     }
     signingConfigs {
@@ -43,7 +43,8 @@ val copiarPagina by tasks.registering(Sync::class) {
         include("index.html", "css/**", "js/**", "lib/**", "icone.ico")
         into("www")
     }
-    from(rootProject.file("../ia/modelo.onnx"))
+    // no celular vai o Open-Unmix (leve), não o Demucs do PC
+    from(rootProject.file("../ia/celular.onnx")) { rename { "modelo.onnx" } }
     into(layout.buildDirectory.dir("pagina"))
 }
 tasks.named("preBuild") { dependsOn(copiarPagina) }

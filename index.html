@@ -4,13 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>Lucchese Stem</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='16' fill='%23c3a98b'/><circle cx='16' cy='6' r='3' fill='%23ff4a3d'/><circle cx='26' cy='16' r='3' fill='%23ffb52e'/><circle cx='16' cy='26' r='3' fill='%232f8dff'/><circle cx='6' cy='16' r='3' fill='%233ddc84'/></svg>">
+  <title>Flip Music</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'> <rect x='11' y='3' width='42' height='27' rx='5' fill='%23e8e2d0' stroke='%234d4636' stroke-width='2'/> <rect x='15.5' y='7' width='33' height='15' rx='2' fill='%232b3d50'/> <rect x='18' y='16' width='6' height='4' fill='%23ff4a3d'/> <rect x='26' y='13' width='6' height='7' fill='%23ffb52e'/> <rect x='34' y='15' width='6' height='5' fill='%232f8dff'/> <rect x='42' y='12' width='4' height='8' fill='%233ddc84'/> <circle cx='32' cy='26' r='2' fill='%234d4636'/> <rect x='15' y='29' width='34' height='4' rx='2' fill='%23b9b09a' stroke='%234d4636' stroke-width='1'/> <rect x='5' y='32' width='54' height='29' rx='6' fill='%23e8e2d0' stroke='%234d4636' stroke-width='2'/> <g fill='%234d473b'> <rect x='11' y='36' width='8' height='21' rx='4'/><rect x='23' y='36' width='8' height='21' rx='4'/> <rect x='35' y='36' width='8' height='21' rx='4'/><rect x='47' y='36' width='8' height='21' rx='4'/> </g> <g><circle cx='15' cy='53' r='2.6' fill='%23ff4a3d'/><circle cx='15' cy='46.5' r='2.6' fill='%23ff4a3d'/><circle cx='15' cy='40' r='2.6' fill='%23ff4a3d'/> <circle cx='27' cy='53' r='2.6' fill='%23ffb52e'/><circle cx='27' cy='46.5' r='2.6' fill='%23ffb52e'/> <circle cx='39' cy='53' r='2.6' fill='%232f8dff'/><circle cx='39' cy='46.5' r='2.6' fill='%232f8dff'/><circle cx='39' cy='40' r='2.6' fill='%232f8dff'/> <circle cx='51' cy='53' r='2.6' fill='%233ddc84'/><circle cx='51' cy='46.5' r='2.6' fill='%233ddc84'/></g> </svg>">
   <link rel="stylesheet" href="css/estilo.css">
 </head>
 <body>
   <canvas id="cena"></canvas>
-  <h1>Lucchese Stem</h1>
+  <h1>Flip Music</h1>
+  <button id="giro" type="button" title="Livre: arraste o aparelho para girar. Fixo: ele fica sempre de frente." hidden>Girar: livre</button>
   <div id="nomes"></div>
   <button id="tocar" type="button" aria-label="Tocar"></button>
 
@@ -37,14 +38,15 @@
   <dialog id="como" aria-labelledby="titulo-como">
     <h2 id="titulo-como">Como usar</h2>
     <ul>
-      <li><b>Deslize numa trilha de luz</b> para mudar o volume daquela parte. Perto do centro ela fica muda, na borda fica cheia.</li>
+      <li><b>Deslize num slider de luz</b> para mudar o volume daquela parte. Embaixo ela fica muda, em cima fica cheia.</li>
       <li><b>Abrir arquivo</b> toca uma música que já está no seu computador ou celular, sem baixar nada.</li>
       <li><b>Clique no nome</b> da parte para ouvir só ela. Clique de novo para voltar.</li>
-      <li><b>Aperte o centro</b> para tocar e pausar.</li>
+      <li><b>Aperte o play</b> na tampa para tocar e pausar.</li>
+      <li><b>No PC, arraste o aparelho</b> fora dos sliders para girar e ver atrás. O botão <b>Girar</b>, no alto, deixa livre ou fixo.</li>
       <li><b>Efeitos</b> troca a função das trilhas: filtro, velocidade, eco e loop.</li>
       <li><b>No teclado:</b> cada trilha tem duas teclas, escritas embaixo do nome: a de cima sobe o volume e a de baixo desce. Espaço toca e pausa.</li>
     </ul>
-    <p class="creditos">Feito pela <b>Fellas Inc.</b> · Inspirado no Stem Player, da Kano Computing <span>e Kanye West</span></p>
+    <p class="creditos">Feito pela <b>Fellas Inc.</b> · Inspirado no Stem Player do <b>Kanye West</b> (Kano Computing)</p>
     <form method="dialog"><button>Fechar</button></form>
   </dialog>
   <script type="module" src="js/main.js"></script>

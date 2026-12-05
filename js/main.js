@@ -1,10 +1,11 @@
 import { criarTocador } from './audio/tocador.js';
-import { criarCena } from './cena/cena.js';
 import { LEVE } from './config/aparelho.js';
 import { criarControles } from './ui/controles.js';
 import { criarMusicas } from './ui/musicas.js';
 import { criarTocadorRemoto, ligarRemoto } from './ui/remoto.js';
 
+// no PC, o Flip em 3D; no celular e em PC fraco, o desenho 2D, que é bem mais leve
+const { criarCena } = await import(LEVE ? './cena/plana.js' : './cena/flip.js');
 const aviso = document.getElementById('aviso'), canvas = document.getElementById('cena');
 let some;
 function avisar(texto, ms = 3500) {

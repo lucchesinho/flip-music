@@ -1,10 +1,10 @@
-LUCCHESE STEM - Linux (64 bits)
+FLIP MUSIC - Linux (64 bits)
 
 Instalar
 1. Extraia o arquivo (botão direito > "Extrair aqui").
-2. Abra a pasta "lucchese-stem", clique com o botão direito num espaço vazio e escolha "Abrir no terminal".
+2. Abra a pasta "flip-music", clique com o botão direito num espaço vazio e escolha "Abrir no terminal".
 3. Digite:  sh instalar.sh   e aperte Enter.
-4. Pronto: procure "Lucchese Stem" no menu de aplicativos.
+4. Pronto: procure "Flip Music" no menu de aplicativos.
 
 Usar
 - Um terminal abre junto: ele é o motor do programa. Feche ele para desligar.
@@ -12,7 +12,7 @@ Usar
 - A primeira separação de cada música leva mais ou menos o tempo da própria música.
 
 Desinstalar
-- sh ~/.local/share/lucchese-stem/desinstalar.sh
+- sh ~/.local/share/flip-music/desinstalar.sh
 
 Segurança
 - Instala só no seu usuário, sem senha de administrador.

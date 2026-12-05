@@ -15,22 +15,22 @@ const versao = JSON.parse(readFileSync(join(RAIZ, ORT, 'package.json'), 'utf8'))
 
 const ALVOS = {
   windows: {
-    pasta: 'Lucchese Stem', app: 'app', plataforma: 'win32',
+    pasta: 'Flip Music', app: 'app', plataforma: 'win32',
     node: ['node-v24.22.0-win-x64.zip', 'node-v24.22.0-win-x64/node.exe'],
     ytdlp: 'yt-dlp.exe', deno: ['deno-x86_64-pc-windows-msvc.zip', 'deno.exe'],
     ffmpeg: ['ffmpeg-master-latest-win64-lgpl.zip', 'ffmpeg-master-latest-win64-lgpl/bin/ffmpeg.exe'],
-    fora: ['Instalar.bat'], dentro: ['Lucchese Stem.bat', 'Desinstalar.bat'],
+    fora: ['Instalar.bat'], dentro: ['Flip Music.bat', 'Desinstalar.bat'],
   },
   linux: {
-    pasta: 'lucchese-stem', app: 'app', plataforma: 'linux',
+    pasta: 'flip-music', app: 'app', plataforma: 'linux',
     node: ['node-v24.22.0-linux-x64.tar.xz', 'node-v24.22.0-linux-x64/bin/node'],
     ytdlp: 'yt-dlp_linux', deno: ['deno-x86_64-unknown-linux-gnu.zip', 'deno'],
     ffmpeg: ['ffmpeg-master-latest-linux64-lgpl.tar.xz', 'ffmpeg-master-latest-linux64-lgpl/bin/ffmpeg'],
-    fora: ['instalar.sh'], dentro: ['lucchese-stem.sh', 'desinstalar.sh'],
+    fora: ['instalar.sh'], dentro: ['flip-music.sh', 'desinstalar.sh'],
   },
 };
 
-const LICENCAS = `Lucchese Stem, da Fellas Inc. Inspirado no Stem Player, da Kano Computing e Kanye West; sem ligação oficial.
+const LICENCAS = `Flip Music, da Fellas Inc. Projeto de fã, inspirado no Stem Player do Kanye West (Kano Computing); sem ligação oficial.
 
 Componentes, todos das fontes oficiais, cada um conferido pela assinatura SHA-256 que o próprio projeto publica:
 - Node.js 24 (licença MIT): https://nodejs.org
@@ -87,7 +87,7 @@ for (const [nome, a] of Object.entries(ALVOS)) {
 
   let pacote;
   if (nome === 'windows') {
-    pacote = join(SAIDA, 'Lucchese-Stem-Windows.zip');
+    pacote = join(SAIDA, 'Flip-Music-Windows.zip');
     rmSync(pacote, { force: true });
     execFileSync(TAR_WIN, ['-a', '-cf', pacote, '-C', base, a.pasta]);
   } else {
@@ -95,14 +95,14 @@ for (const [nome, a] of Object.entries(ALVOS)) {
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', join(RAIZ, 'icone.ico'), '-frames:v', '1', join(app, 'icone.png')]);
     const rel = (f) => relative(base, f).replaceAll('\\', '/');
     const exec = new Set([...a.fora.map((f) => join(topo, f)), ...a.dentro.filter((f) => f.endsWith('.sh')).map((f) => join(app, f)), ...arquivos(runtime)]);
-    const todos = arquivos(topo), tar = join(SAIDA, 'Lucchese-Stem-Linux.tar');
+    const todos = arquivos(topo), tar = join(SAIDA, 'Flip-Music-Linux.tar');
     writeFileSync(join(SAIDA, 'comuns.txt'), todos.filter((f) => !exec.has(f)).map(rel).join('\n'));
     writeFileSync(join(SAIDA, 'exec.txt'), [...exec].map(rel).join('\n'));
     rmSync(tar, { force: true });
     rmSync(tar + '.gz', { force: true });
     const gnu = (args) => execFileSync(TAR_GNU, ['--force-local', '--owner=0', '--group=0', '--numeric-owner', '-C', base.replaceAll('\\', '/'), ...args]);
-    gnu(['--mode=644', '-cf', 'Lucchese-Stem-Linux.tar', '-T', 'comuns.txt'].map((x) => (x.endsWith('.txt') || x.endsWith('.tar') ? `${SAIDA.replaceAll('\\', '/')}/${x}` : x)));
-    gnu(['--mode=755', '-rf', `${SAIDA.replaceAll('\\', '/')}/Lucchese-Stem-Linux.tar`, '-T', `${SAIDA.replaceAll('\\', '/')}/exec.txt`]);
+    gnu(['--mode=644', '-cf', 'Flip-Music-Linux.tar', '-T', 'comuns.txt'].map((x) => (x.endsWith('.txt') || x.endsWith('.tar') ? `${SAIDA.replaceAll('\\', '/')}/${x}` : x)));
+    gnu(['--mode=755', '-rf', `${SAIDA.replaceAll('\\', '/')}/Flip-Music-Linux.tar`, '-T', `${SAIDA.replaceAll('\\', '/')}/exec.txt`]);
     execFileSync(GZIP, ['-9', tar]);
     pacote = tar + '.gz';
     rmSync(join(SAIDA, 'comuns.txt'));

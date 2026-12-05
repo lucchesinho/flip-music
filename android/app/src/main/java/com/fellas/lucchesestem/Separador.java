@@ -23,14 +23,15 @@ import ai.onnxruntime.OrtEnvironment;
 import ai.onnxruntime.OrtSession;
 
 /**
- * O ia/cpu.mjs do PC em Java: o Demucs (modelo.onnx) na CPU do celular, com o espectro feito aqui.
- * Lê e grava com o MediaCodec do Android, sem ffmpeg.
+ * Separa no celular com o Open-Unmix (modelo.onnx, leve; o PC usa o Demucs). O espectro e a volta para o som
+ * são feitos aqui: o modelo só diz quanto de cada parte há em cada frequência. Lê e grava com o MediaCodec, sem ffmpeg.
  */
 public class Separador {
-    static final int SR = 44100, N = 343980, NFFT = 4096, HOP = 1024, F = NFFT / 2, T = (N + HOP - 1) / HOP;
-    static final int BORDA = HOP / 2 * 3;
-    static final double SOBRA = 0.15, ESCALA = Math.sqrt(NFFT), ENVELOPE = 1.5;
-    static final double[] JANELA = new double[NFFT], COS = new double[F], SEN = new double[F];
+    // pedaços de 15 s: o modelo precisa de contexto, e cabe folgado na memória
+    static final int SR = 44100, N = 645 * 1024, NFFT = 4096, HOP = 1024, MEIA = NFFT / 2, F = MEIA + 1, T = 1 + N / HOP;
+    static final double SOBRA = 0.15;
+    static final int GRAVE = 24; // até ~260 Hz
+    static final double[] JANELA = new double[NFFT], COS = new double[MEIA], SEN = new double[MEIA], ENVELOPE = new double[N];
     static final int[] INVERTIDO = new int[NFFT];
     static {
         int bits = Integer.numberOfTrailingZeros(NFFT);
@@ -38,7 +39,12 @@ public class Separador {
             JANELA[n] = 0.5 - 0.5 * Math.cos(2 * Math.PI * n / NFFT);
             INVERTIDO[n] = Integer.reverse(n) >>> (32 - bits);
         }
-        for (int i = 0; i < F; i++) { COS[i] = Math.cos(2 * Math.PI * i / NFFT); SEN[i] = Math.sin(2 * Math.PI * i / NFFT); }
+        for (int i = 0; i < MEIA; i++) { COS[i] = Math.cos(2 * Math.PI * i / NFFT); SEN[i] = Math.sin(2 * Math.PI * i / NFFT); }
+        // quanto as janelas somam em cada amostra, como no torch.istft (nas pontas é menos de 1,5)
+        for (int f = 0; f < T; f++) for (int n = 0; n < NFFT; n++) {
+            int j = f * HOP - MEIA + n;
+            if (j >= 0 && j < N) ENVELOPE[j] += JANELA[n] * JANELA[n];
+        }
     }
 
     /** Quanto da separação em andamento já foi, de 0 a 1; -1 sem nada separando. */
@@ -81,66 +87,60 @@ public class Separador {
         }
     }
 
-    /** O _spec + _magnitude do demucs: [1, 4, F, T]. */
-    static float[] espectro(float[][] lados) {
-        float[] saida = new float[4 * F * T];
-        double[] re = new double[NFFT], im = new double[NFFT];
+    /**
+     * Um pedaço de N amostras pelo modelo. Devolve [fonte][lado] das fontes pedidas (0 voz, 1 bateria, 2 baixo, 3 outros).
+     * Como o Separator do openunmix com niter=0 e softmask: espectro com center=True, máscara, e volta pelo istft.
+     */
+    static float[][][] passar(float[][] lados, int[] fontes) throws Exception {
+        float[][] re = new float[2][F * T], im = new float[2][F * T];
+        float[] mag = new float[2 * F * T];
+        double[] r = new double[NFFT], i = new double[NFFT];
         for (int c = 0; c < 2; c++) {
             float[] x = lados[c];
             for (int f = 0; f < T; f++) {
                 for (int n = 0; n < NFFT; n++) {
-                    int j = f * HOP - BORDA + n;
-                    re[n] = x[j < 0 ? -j : j >= N ? 2 * (N - 1) - j : j] * JANELA[n];
-                    im[n] = 0;
+                    int j = f * HOP - MEIA + n;
+                    r[n] = x[j < 0 ? -j : j >= N ? 2 * (N - 1) - j : j] * JANELA[n]; // espelha nas pontas, como o reflect do torch
+                    i[n] = 0;
                 }
-                fft(re, im, false);
+                fft(r, i, false);
                 for (int k = 0; k < F; k++) {
-                    saida[(2 * c * F + k) * T + f] = (float) (re[k] / ESCALA);
-                    saida[((2 * c + 1) * F + k) * T + f] = (float) (im[k] / ESCALA);
+                    int q = k * T + f;
+                    re[c][q] = (float) r[k];
+                    im[c][q] = (float) i[k];
+                    mag[c * F * T + q] = (float) Math.hypot(r[k], i[k]);
                 }
             }
         }
-        return saida;
-    }
-
-    /** O _mask + _ispec do demucs para uma fonte e um lado, somado em saida. */
-    static void somDe(FloatBuffer freq, int base, float[] saida) {
-        double[] re = new double[NFFT], im = new double[NFFT], acc = new double[N];
-        for (int f = 0; f < T; f++) {
-            for (int k = 0; k < F; k++) { re[k] = freq.get(base + k * T + f); im[k] = freq.get(base + (F + k) * T + f); }
-            re[F] = im[F] = 0;
-            for (int k = 1; k < F; k++) { re[NFFT - k] = re[k]; im[NFFT - k] = -im[k]; }
-            fft(re, im, true);
-            for (int n = 0; n < NFFT; n++) {
-                int j = f * HOP - BORDA + n;
-                if (j >= 0 && j < N) acc[j] += re[n] / NFFT * ESCALA * JANELA[n];
-            }
-        }
-        for (int j = 0; j < N; j++) saida[j] += (float) (acc[j] / ENVELOPE);
-    }
-
-    /** Um pedaço de N amostras pelo modelo. Devolve [fonte][lado] das fontes pedidas (0 bateria, 1 baixo, 2 outros, 3 voz). */
-    static float[][][] passar(float[][] lados, int[] fontes) throws Exception {
-        float[] mix = new float[2 * N];
-        System.arraycopy(lados[0], 0, mix, 0, N);
-        System.arraycopy(lados[1], 0, mix, N, N);
-        Map<String, OnnxTensor> entrada = new HashMap<>();
-        try (OnnxTensor m = OnnxTensor.createTensor(env, FloatBuffer.wrap(mix), new long[]{1, 2, N});
-             OnnxTensor e = OnnxTensor.createTensor(env, FloatBuffer.wrap(espectro(lados)), new long[]{1, 4, F, T})) {
-            entrada.put("mix", m);
-            entrada.put("espectro", e);
-            try (OrtSession.Result r = sessao.run(entrada)) {
-                FloatBuffer tempo = ((OnnxTensor) r.get("tempo").get()).getFloatBuffer(), freq = ((OnnxTensor) r.get("freq").get()).getFloatBuffer();
-                float[][][] saida = new float[fontes.length][2][N];
-                for (int i = 0; i < fontes.length; i++) {
-                    for (int c = 0; c < 2; c++) {
-                        tempo.position((fontes[i] * 2 + c) * N);
-                        tempo.get(saida[i][c]);
-                        somDe(freq, (fontes[i] * 4 + 2 * c) * F * T, saida[i][c]);
+        try (OnnxTensor e = OnnxTensor.createTensor(env, FloatBuffer.wrap(mag), new long[]{1, 2, F, T});
+             OrtSession.Result res = sessao.run(java.util.Collections.singletonMap("mag", e))) {
+            FloatBuffer m = ((OnnxTensor) res.get("mascara").get()).getFloatBuffer();
+            float[][][] saida = new float[fontes.length][2][N];
+            double[] acc = new double[N];
+            for (int s = 0; s < fontes.length; s++) {
+                for (int c = 0; c < 2; c++) {
+                    Arrays.fill(acc, 0);
+                    int base = (fontes[s] * 2 + c) * F * T;
+                    for (int f = 0; f < T; f++) {
+                        for (int k = 0; k < F; k++) {
+                            int q = k * T + f;
+                            float w = m.get(base + q);
+                            // onde o modelo não dá dono a nada (graves fortes), o grave vai para o baixo; o resto cai na melodia
+                            if (fontes[s] == 2 && k < GRAVE && m.get(c * F * T + q) + m.get((2 + c) * F * T + q) + w + m.get((6 + c) * F * T + q) < 0.5f) w = 1;
+                            r[k] = re[c][q] * w;
+                            i[k] = im[c][q] * w;
+                        }
+                        for (int k = 1; k < MEIA; k++) { r[NFFT - k] = r[k]; i[NFFT - k] = -i[k]; }
+                        fft(r, i, true);
+                        for (int n = 0; n < NFFT; n++) {
+                            int j = f * HOP - MEIA + n;
+                            if (j >= 0 && j < N) acc[j] += r[n] / NFFT * JANELA[n];
+                        }
                     }
+                    for (int j = 0; j < N; j++) saida[s][c][j] = (float) (acc[j] / ENVELOPE[j]);
                 }
-                return saida;
             }
+            return saida;
         }
     }
 
@@ -149,15 +149,11 @@ public class Separador {
         int L = mix[0].length;
         if (L == 0) throw new Exception("arquivo sem som");
         aquecer(ctx);
-        double soma = 0, soma2 = 0;
-        for (float[] x : mix) for (float v : x) { soma += v; soma2 += (double) v * v; }
-        double media = soma / (2.0 * L), desvio = Math.sqrt(Math.max(0, soma2 / (2.0 * L) - media * media) * (2.0 * L) / (2.0 * L - 1)) + 1e-8;
-
-        // o apply_model do demucs, só que gravando cada trecho assim que nenhum pedaço mexe mais nele: não guarda a música separada inteira
+        // pedaços com sobreposição, como o apply_model do demucs, gravando cada trecho assim que nenhum pedaço mexe mais nele: não guarda a música separada inteira
         int passo = (int) Math.floor((1 - SOBRA) * N), meio = N / 2;
         float[] peso = new float[N];
         for (int i = 0; i < N; i++) peso[i] = (float) ((i < meio ? i + 1 : N - i) / (double) Math.max(meio, N - meio));
-        int[] fontes = {0, 1, 3};
+        int[] fontes = {1, 2, 0}; // bateria, baixo e voz; a melodia é o resto
         String[] nomes = {"bateria", "baixo", "voz"};
         float[][][] acc = new float[3][2][N];
         float[] somaPeso = new float[N];
@@ -169,7 +165,7 @@ public class Separador {
                 int tam = Math.min(N, L - ini), inicio = ini - (N - tam) / 2, corte = (N - tam) / 2;
                 for (int c = 0; c < 2; c++) {
                     Arrays.fill(pedaco[c], 0);
-                    for (int k = Math.max(0, inicio); k < Math.min(L, inicio + N); k++) pedaco[c][k - inicio] = (float) ((mix[c][k] - media) / desvio);
+                    for (int k = Math.max(0, inicio); k < Math.min(L, inicio + N); k++) pedaco[c][k - inicio] = mix[c][k];
                 }
                 progresso = (double) ini / L;
                 float[][][] r = passar(pedaco, fontes);
@@ -181,7 +177,7 @@ public class Separador {
                     for (int k = 0; k < prontos; k++) {
                         float resto = mix[c][ini + k];
                         for (int i = 0; i < 3; i++) {
-                            float v = (float) (acc[i][c][k] / somaPeso[k] * desvio);
+                            float v = acc[i][c][k] / somaPeso[k];
                             partes[i][c][k] = v;
                             resto -= v;
                         }
