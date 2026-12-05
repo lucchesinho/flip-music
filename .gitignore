@@ -1,0 +1,7 @@
+node_modules/
+musicas/
+ia/modelo.onnx
+.claude/
+*.tmp
+pacotes/
+Lucchese Stem - controle pelo celular.bat

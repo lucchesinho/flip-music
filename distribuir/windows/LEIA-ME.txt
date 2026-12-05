@@ -1,0 +1,21 @@
+LUCCHESE STEM - Windows 10 e 11
+
+Instalar
+1. Clique com o botao direito no ZIP e escolha "Extrair tudo".
+2. Abra a pasta extraida e de dois cliques em "Instalar".
+   Se o Windows avisar que o arquivo veio da internet, clique em "Mais informacoes" e depois em "Executar assim mesmo".
+3. Pronto: abra pelo atalho "Lucchese Stem" na area de trabalho.
+
+Usar
+- Uma janela preta abre junto: ela e o motor do programa. Feche ela para desligar.
+- Busque a musica pelo nome, cole um link do YouTube ou clique em "Abrir arquivo" para usar uma musica do seu PC.
+- A primeira separacao de cada musica leva mais ou menos o tempo da propria musica.
+
+Desinstalar
+- Menu Iniciar > "Desinstalar Lucchese Stem".
+
+Seguranca
+- Instala so no seu usuario, sem pedir administrador.
+- Funciona so dentro do seu PC: nenhum outro aparelho ou site consegue acessar.
+- Nada e enviado para fora. A internet so e usada para buscar e baixar as musicas que voce escolhe.
+- Todos os componentes vieram dos sites oficiais e foram conferidos (lista em app\LICENCAS.txt).

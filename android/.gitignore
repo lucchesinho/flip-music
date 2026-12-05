@@ -1,0 +1,6 @@
+assinatura.jks
+assinatura.properties
+local.properties
+.gradle/
+build/
+app/build/
