@@ -16,7 +16,7 @@ export async function ligarRemoto(controles) {
   eventos.onmessage = (e) => {
     const c = JSON.parse(e.data);
     if (c.tipo !== 'saia') return controles.aplicar(c);
-    eventos.close(); // outra janela do Lucchese Stem assumiu o controle
+    eventos.close(); // outra janela do Flip Music assumiu o controle
     clearInterval(relogio);
   };
 }
